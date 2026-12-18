@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кредитный Стратег</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    :root { --bg:#f4f6f9; --card:#fff; --text:#1e293b; --muted:#64748b; --primary:#2563eb; --primary-light:#eff6ff; --success:#16a34a; --success-light:#f0fdf4; --border:#e2e8f0; --radius:12px; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding-bottom:40px; line-height:1.4; }
+    .container { max-width:760px; margin:0 auto; padding:12px; }
+    .dashboard { position:sticky; top:0; z-index:100; background:var(--card); border-bottom:1px solid var(--border); padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+    .dash-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; max-width:760px; margin:0 auto; }
+    @media (min-width:600px) { .dash-grid { grid-template-columns:repeat(4,1fr); } }
+    .stat-box { background:var(--bg); padding:8px 10px; border-radius:8px; }
+    .stat-label { font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .stat-val { font-size:16px; font-weight:700; margin-top:2px; }
+    .stat-val.green { color:var(--success); }
+    .stat-sub { font-size:11px; color:var(--muted); }
+    .panel { background:var(--card); border-radius:var(--radius); padding:14px; margin-top:12px; border:1px solid var(--border); }
+    .panel-header { display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:600; font-size:15px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    @media (max-width:480px) { .form-grid { grid-template-columns:1fr; } }
+    .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; font-weight:500; }
+    .field input, .field select { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:15px; background:#fff; }
+    .hint { font-size:11px; color:var(--muted); margin-top:5px; background:var(--bg); padding:7px 9px; border-radius:6px; }
+    .sub-box { margin-top:10px; padding:10px; border:1px dashed var(--border); border-radius:8px; background:#fafbfc; }
+    .sub-toggle { font-size:13px; font-weight:600; color:var(--primary); cursor:pointer; display:flex; justify-content:space-between; }
+    .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .btn { flex:1 1 auto; padding:10px 12px; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff; }
+    .btn.secondary { background:var(--primary-light); color:var(--primary); border:1px solid #bfdbfe; }
+    .btn.outline { background:#fff; color:var(--text); border:1px solid var(--border); }
+    .month-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+    .m-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:12px; }
+    .m-card.paid { background:#f8fafc; border-left:4px solid var(--success); }
+    .m-card.has-extra { border-left:4px solid var(--primary); }
+    .m-card.has-penalty { border-left:4px solid #dc2626; }
+    .m-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .m-title { font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .m-title input[type="checkbox"] { width:18px; height:18px; accent-color:var(--success); }
+    .m-pay { font-weight:700; font-size:16px; }
+    .m-details { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); margin-top:6px; }
+    .m-controls { display:grid; grid-template-columns:1fr auto auto auto; gap:6px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
+    .m-controls input { padding:8px; border:1px solid var(--border); border-radius:6px; font-size:14px; width:100%; }
+    .m-controls select, .m-controls button { padding:8px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; background:#fff; cursor:pointer; }
+    .sync-badge { font-size:11px; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; }
+    .penalty-badge { font-size:11px; background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:600; }
+    .penalty-box { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; padding:8px; background:#fef2f2; border-radius:8px; border:1px solid #fecaca; }
+    .penalty-box input { padding:6px 8px; border:1px solid #fca5a5; border-radius:6px; font-size:13px; width:100%; background:#fff; }
+    .penalty-box label { font-size:11px; color:#991b1b; display:block; margin-bottom:2px; }
+    .modal-bg { display:none; position:fixed; inset:0; z-index:200; background:rgba(15,23,42,0.6); padding:14px; overflow-y:auto; }
+    .modal-card { background:#fff; max-width:680px; margin:20px auto; border-radius:14px; padding:18px; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; }
+    .help-sec { margin-bottom:14px; font-size:13px; line-height:1.5; }
+    .help-sec h4 { color:var(--primary); margin-bottom:4px; }
+    .help-sec ul { padding-left:18px; }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="dash-grid">
+      <div class="stat-box"><div class="stat-label">Остаток долга</div><div class="stat-val" id="d-balance">0 ₽</div><div class="stat-sub" id="d-paid-count">Оплачено: 0 мес.</div></div>
+      <div class="stat-box"><div class="stat-label">Осталось платить</div><div class="stat-val" id="d-rem-months">0 мес.</div><div class="stat-sub" id="d-saved-months">База: 0 мес.</div></div>
+      <div class="stat-box"><div class="stat-label">Переплата (%)</div><div class="stat-val" id="d-interest">0 ₽</div><div class="stat-sub" id="d-base-interest">Без досрочек: 0 ₽</div></div>
+      <div class="stat-box" style="background: var(--success-light);"><div class="stat-label">Ваша выгода</div><div class="stat-val green" id="d-saved-money">0 ₽</div><div class="stat-sub" id="autosave-status">Автосохранение вкл.</div></div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="panel">
+      <div class="panel-header" onclick="toggleSettings()"><span>⚙️ Условия кредита и файлы данных</span><span id="settings-arrow">▼</span></div>
+      <div id="settings-body">
+        <div class="form-grid">
+          <div class="field"><label>Сумма кредита (₽)</label><input id="inp-amount" type="text" inputmode="numeric" value="500 000" oninput="fmtInput(this)" onchange="updateBaseParams()" /></div>
+          <div class="field"><label>Ставка (% годовых)</label><input type="number" id="inp-rate" step="0.1" value="18.5" onchange="updateBaseParams()" /></div>
+          <div class="field"><label>Срок (месяцев)</label><input type="number" id="inp-months" value="24" onchange="updateBaseParams()" /></div>
+          <div class="field"><label>Дата первого платежа</label><input type="date" id="inp-start" value="2026-01-15" onchange="updateBaseParams()" /></div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label>Банк / Типовой алгоритм (быстрый выбор)</label>
+            <select id="inp-bank-rule" onchange="onPresetChange()">
+              <option value="sber">Сбербанк (типовой)</option>
+              <option value="vtb">ВТБ (типовой)</option>
+              <option value="tbank">Т-Банк / Тинькофф (типовой)</option>
+              <option value="alfa">Альфа-Банк (типовой)</option>
+              <option value="standard">Стандартный калькулятор (упрощенный)</option>
+              <option value="custom">🎛️ Настроено вручную под договор</option>
+            </select>
+            <div class="hint" id="preset-desc"></div>
+            <div class="sub-box">
+              <div class="sub-toggle" onclick="toggleFineTune()"><span>🎛️ Точная настройка пунктов алгоритма</span><span id="finetune-arrow">▶</span></div>
+              <div id="finetune-body" style="display:none; margin-top:10px;">
+                <div class="field" style="margin-bottom:10px;">
+                  <label>1. База начисления процентов</label>
+                  <select id="cfg-mode" onchange="onFineTuneChange()"><option value="ACT_365">Фактические дни (365/366)</option><option value="30_360">Упрощенная 1/12 (30/360)</option></select>
+                  <div class="hint">База ACT_365 применяется в большинстве графиков банков РФ.</div>
+                </div>
+                <div class="field" style="margin-bottom:10px;">
+                  <label>2. Округление ежемесячного платежа</label>
+                  <select id="cfg-round" onchange="onFineTuneChange()"><option value="ceil">До целого рубля вверх (ceil)</option><option value="exact">Точный расчет с копейками (exact)</option><option value="round">Математическое (round)</option></select>
+                  <div class="hint">В Сбере обычно округление вверх (ceil), в ВТБ и Т-Банке — с копейками (exact).</div>
+                </div>
+                <div class="field">
+                  <label>3. Списание досрочного погашения</label>
+                  <select id="cfg-extra-day" onchange="onFineTuneChange()"><option value="on_payment_date">В дату планового платежа</option><option value="immediate">В день внесения (пересчет %)</option></select>
+                  <div class="hint">По потребкредитам досрочка часто списывается в день заявки (immediate).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="exportUserFile()">💾 Сохранить (.json)</button>
+          <button class="btn secondary" onclick="document.getElementById('file-user').click()">📂 Загрузить</button>
+          <button class="btn outline" onclick="toggleHelp(true)">📖 Справка</button>
+          <button class="btn outline" onclick="resetAllData()">🗑️ Сброс</button>
+          <input type="file" id="file-user" accept=".json" style="display:none" onchange="importUserFile(event)" />
+        </div>
+      </div>
+    </div>
+    <div class="month-list" id="month-list"></div>
+  </div>
+  
+  <div class="modal-bg" id="sync-modal" onclick="if(event.target===this) closeSyncModal()">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="sync-title">⚖️ Сверка с банком</h3>
+        <button class="btn outline" style="flex:0; padding:6px 12px;" onclick="closeSyncModal()">✕</button>
+      </div>
+      <div class="field">
+        <label>Точный остаток долга из выписки банка (₽):</label>
+        <input type="text" inputmode="numeric" id="sync-input" oninput="fmtInput(this)" placeholder="Оставьте пустым для сброса" />
+        <div class="hint">Введите сумму с пробелами или без — график перестроится от этой точной цифры.</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="applySyncModal()">Применить</button>
+        <button class="btn outline" onclick="clearSyncModal()">Сбросить сверку</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="help-modal" onclick="if(event.target===this) toggleHelp(false)">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📖 Подробное руководство: Кредитный Стратег</h3>
+        <button class="btn outline" style="flex:0; padding:6px 12px;" onclick="toggleHelp(false)">✕</button>
+      </div>
+
+      <div class="help-sec">
+        <h4>1. Верхняя панель (Дашборд итогов)</h4>
+        <ul>
+          <li><b>Остаток долга:</b> реальная сумма «тела» долга после последнего месяца, отмеченного галочкой «Оплачено». Если галочек нет — показывает начальную сумму кредита.</li>
+          <li><b>Осталось платить:</b> сколько месяцев осталось до полного закрытия кредита с учетом досрочных платежей. Ниже показан исходный срок по договору и сколько месяцев вы сэкономили.</li>
+          <li><b>Переплата (%):</b> общая сумма всех начисленных процентов за весь срок <b>плюс</b> все штрафы за просрочки.</li>
+          <li><b>Ваша выгода:</b> чистая экономия в рублях по сравнению с графиком без досрочных погашений. Зеленый плюс — ваша экономия; красный минус — штрафы превысили выгоду.</li>
+        </ul>
+      </div>
+
+      <div class="help-sec">
+        <h4>2. Блок «⚙️ Условия кредита и файлы данных»</h4>
+        <ul>
+          <li><b>Основные поля:</b> сумма кредита, годовая ставка (%), срок в месяцах и дата первого платежа по графику.</li>
+          <li><b>Банк / Типовой алгоритм:</b> быстрый выбор правил расчета (Сбербанк, ВТБ, Т-Банк, Альфа-Банк или упрощенный калькулятор).</li>
+          <li><b>🎛️ Точная настройка алгоритма:</b> раскрывает ручной выбор базы дней (365/366 или 30/360), округления платежа (до рубля вверх или с копейками) и даты списания досрочки (в дату платежа или в день внесения).</li>
+          <li><b>💾 Сохранить (.json) / 📂 Загрузить:</b> экспорт и импорт резервной копии вашего графика. Все текущие правки также сохраняются в память устройства автоматически.</li>
+          <li><b>🗑️ Сброс:</b> очищает память приложения и возвращает стартовые настройки.</li>
+        </ul>
+      </div>
+      <div class="help-sec">
+        <h4>3. Цветовые метки карточек месяцев (полоса слева)</h4>
+        <ul>
+          <li><b>Обычная серая рамка:</b> плановый будущий месяц без досрочных платежей и нарушений.</li>
+          <li><b>🟢 Зеленая полоса:</b> месяц отмечен галочкой как оплаченный (зафиксирован в истории).</li>
+          <li><b>🔵 Синяя полоса:</b> в этом месяце запланирован или внесен досрочный платеж.</li>
+          <li><b>🔴 Красная полоса:</b> в этом месяце зафиксирована просрочка со штрафом банка (имеет высший приоритет над синей и зеленой метками).</li>
+        </ul>
+      </div>
+
+      <div class="help-sec">
+        <h4>4. Строки и кнопки внутри карточки месяца</h4>
+        <ul>
+          <li><b>Галочка (чекбокс):</b> фиксирует факт оплаты месяца.</li>
+          <li><b>Значки статусов:</b> желтый «Сверено» (остаток поправлен по выписке банка) и красный «Штраф» (учтена неустойка).</li>
+          <li><b>Сумма справа (крупно):</b> полный расход за этот месяц (обязательный платеж + досрочка + штраф).</li>
+          <li><b>Тело / Проценты / Остаток:</b> сколько ушло в погашение основного долга, сколько забрал банк в виде процентов и сколько долга осталось после списания.</li>
+          <li><b>Поле «Досрочно (₽)»:</b> сумма дополнительного взноса сверх обязательного платежа.</li>
+          <li><b>Выбор «В срок» / «В платеж»:</b> «В срок» оставляет платеж прежним и сокращает количество месяцев (максимум экономии); «В платеж» снижает сумму обязательного платежа на оставшийся срок.</li>
+          <li><b>Кнопка ⚠️ (Просрочка):</b> открывает ввод суммы штрафа/пеней банка и фактически внесенной суммы (если заплатили меньше положенного, недоплата перераспределится на будущие месяцы).</li>
+          <li><b>Кнопка ⚖️ (Сверка):</b> позволяет вписать точный остаток долга из приложения банка, чтобы убрать расхождения из-за переноса выходных дней или округлений.</li>
+        </ul>
+      </div>
+
+      <div class="help-sec">
+        <h4>5. Пошаговый порядок работы</h4>
+        <ul>
+          <li><b>Шаг 1:</b> Введите параметры договора и выберите свой банк.</li>
+          <li><b>Шаг 2:</b> Поставьте галочки на уже оплаченных месяцах, на последнем из них нажмите <b>⚖️</b> и впишите текущий остаток долга из приложения банка.</li>
+          <li><b>Шаг 3:</b> В будущих месяцах вписывайте планируемые суммы в поле «Досрочно (₽)» и следите за ростом показателя <b>«Ваша выгода»</b> в верхней панели.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+const STORAGE_KEY = "credit_strategist_autosave_v1";
+const bankRules = {
+  sber: { name: "Сбербанк", mode: "ACT_365", roundPayment: "ceil", extraDayMode: "on_payment_date", desc: "База ACT_365 (365/366), округление до рубля вверх (ceil), досрочка в дату платежа." },
+  vtb: { name: "ВТБ", mode: "ACT_365", roundPayment: "exact", extraDayMode: "immediate", desc: "База ACT_365, с копейками (exact), пересчет % в день досрочки." },
+  tbank: { name: "Т-Банк", mode: "ACT_365", roundPayment: "exact", extraDayMode: "immediate", desc: "База ACT_365, с копейками (exact), пересчет % сразу после заявки." },
+  alfa: { name: "Альфа-Банк", mode: "ACT_365", roundPayment: "round", extraDayMode: "immediate", desc: "База ACT_365, матем. округление, уменьшение базы % в день досрочки." },
+  standard: { name: "Стандартный", mode: "30_360", roundPayment: "exact", extraDayMode: "on_payment_date", desc: "Упрощенная формула 1/12 года." }
+};
+
+const getDefaultState = () => ({
+  amount: 500000, rate: 18.5, months: 24, startDate: "2026-01-15",
+  bankRuleId: "sber", activeRule: { ...bankRules.sber }, overrides: {}
+});
+
+let state = getDefaultState();
+
+const fmtNum = (v) => {
+  const clean = String(v ?? "").replace(/\D/g, "");
+  return clean ? Number(clean).toLocaleString("ru-RU") : "";
+};
+const parseMoney = (v) => parseFloat(String(v ?? "").replace(/\s+/g, "").replace(",", ".")) || 0;
+function fmtInput(el) {
+  const clean = el.value.replace(/\D/g, "");
+  el.value = clean ? Number(clean).toLocaleString("ru-RU") : "";
+}
+
+const fmt = (n) => Math.round(n).toLocaleString("ru-RU") + " ₽";
+
+function saveToStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.amount) state = p;
+    }
+  } catch (e) {}
+  if (!state.activeRule) state.activeRule = { ...(bankRules[state.bankRuleId] || bankRules.sber) };
+}
+
+function resetAllData() {
+  if (!confirm("Сбросить данные и очистить автосохранение?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = getDefaultState();
+  applyStateToInputs();
+  recalculate();
+}
+
+function applyStateToInputs() {
+  document.getElementById("inp-amount").value = fmtNum(state.amount);
+  document.getElementById("inp-rate").value = state.rate;
+  document.getElementById("inp-months").value = state.months;
+  document.getElementById("inp-start").value = state.startDate;
+  syncRuleUI();
+}
+
+function toggleHelp(s) { document.getElementById("help-modal").style.display = s ? "block" : "none"; }
+function toggleSettings() {
+  const b = document.getElementById("settings-body"), h = b.style.display === "none";
+  b.style.display = h ? "block" : "none";
+  document.getElementById("settings-arrow").textContent = h ? "▼" : "▶";
+}
+function toggleFineTune() {
+  const b = document.getElementById("finetune-body"), h = b.style.display === "none";
+  b.style.display = h ? "block" : "none";
+  document.getElementById("finetune-arrow").textContent = h ? "▼" : "▶";
+}
+
+function syncRuleUI() {
+  document.getElementById("inp-bank-rule").value = state.bankRuleId;
+  document.getElementById("cfg-mode").value = state.activeRule.mode || "ACT_365";
+  document.getElementById("cfg-round").value = state.activeRule.roundPayment || "exact";
+  document.getElementById("cfg-extra-day").value = state.activeRule.extraDayMode || "on_payment_date";
+  document.getElementById("preset-desc").textContent = state.activeRule.desc || "Настроено вручную под договор.";
+}
+
+function onPresetChange() {
+  const id = document.getElementById("inp-bank-rule").value;
+  state.bankRuleId = id;
+  if (bankRules[id]) state.activeRule = { ...bankRules[id] };
+  syncRuleUI();
+  updateBaseParams();
+}
+
+function onFineTuneChange() {
+  state.bankRuleId = "custom";
+  state.activeRule = {
+    name: "Вручную",
+    mode: document.getElementById("cfg-mode").value,
+    roundPayment: document.getElementById("cfg-round").value,
+    extraDayMode: document.getElementById("cfg-extra-day").value,
+    desc: "Пользовательская настройка под договор."
+  };
+  syncRuleUI();
+  updateBaseParams();
+}
+
+function updateBaseParams() {
+  state.amount = parseMoney(document.getElementById("inp-amount").value);
+  state.rate = parseFloat(document.getElementById("inp-rate").value) || 0;
+  state.months = parseInt(document.getElementById("inp-months").value) || 1;
+  state.startDate = document.getElementById("inp-start").value || "2026-01-15";
+  recalculate();
+}
+
+function calcAnnuity(p, rY, m) {
+  if (m <= 0) return 0;
+  if (rY <= 0) return p / m;
+  const r = rY / 100 / 12;
+  return p * (r * Math.pow(1 + r, m)) / (Math.pow(1 + r, m) - 1);
+}
+
+function buildSchedule(useOv) {
+  let bal = state.amount, remM = state.months;
+  const rule = state.activeRule || bankRules.sber;
+  const rnd = (v) => rule.roundPayment === "ceil" ? Math.ceil(v) : (rule.roundPayment === "round" ? Math.round(v) : v);
+  let pay = rnd(calcAnnuity(bal, state.rate, remM));
+  const start = new Date(state.startDate), rows = [];
+  let totInt = 0, totPen = 0;
+
+  for (let m = 1; m <= 360 && bal > 0.5; m++) {
+    const d1 = new Date(start.getFullYear(), start.getMonth() + (m - 1), start.getDate());
+    const d0 = new Date(start.getFullYear(), start.getMonth() + (m - 2), start.getDate());
+    const ov = useOv ? (state.overrides[m] || {}) : {};
+    const extra = useOv ? (parseMoney(ov.extra)) : 0;
+
+    let interest = 0;
+    if (rule.mode === "ACT_365") {
+      const days = Math.max(1, Math.round((d1 - d0) / 86400000));
+      const yDays = (d1.getFullYear() % 4 === 0) ? 366 : 365;
+      const eff = (rule.extraDayMode === "immediate" && extra > 0) ? Math.max(0, bal - extra * 0.5) : bal;
+      interest = eff * (state.rate / 100) * (days / yDays);
+    } else {
+      interest = bal * (state.rate / 100 / 12);
+    }
+
+    const pen = useOv ? (parseMoney(ov.penalty)) : 0;
+    const hasFact = useOv && ov.factPaid !== undefined && ov.factPaid !== null && ov.factPaid !== "";
+    let curPay = hasFact ? parseMoney(ov.factPaid) : Math.min(pay, bal + interest);
+    let prin = Math.max(0, curPay - interest), unpInt = Math.max(0, interest - curPay);
+    let mode = ov.mode || "term";
+
+    bal = Math.max(0, bal + unpInt - prin - extra);
+    totInt += interest;
+    totPen += pen;
+
+    if (useOv && ov.manualBalance !== undefined && ov.manualBalance !== null) {
+      bal = Math.max(0, parseFloat(ov.manualBalance));
+    }
+
+    if (bal > 0.5 && (extra > 0 || hasFact || (ov.manualBalance !== undefined && ov.manualBalance !== null))) {
+      if (mode === "payment" || hasFact) {
+        remM = Math.max(1, state.months - m);
+        pay = rnd(calcAnnuity(bal, state.rate, remM));
+      } else {
+        const r = state.rate / 100 / 12;
+        if (r > 0 && pay > bal * r) remM = Math.ceil(Math.log(pay / (pay - bal * r)) / Math.log(1 + r));
+      }
+    }
+
+    rows.push({
+      m, dateStr: d1.toLocaleDateString("ru-RU", { month: "short", year: "numeric" }),
+      payment: curPay, interest, principal: prin, extra, penalty: pen,
+      factPaid: hasFact ? ov.factPaid : "",
+      showPenalty: !!ov.showPenalty || pen > 0 || hasFact,
+      mode, balance: bal, paid: !!ov.paid,
+      synced: ov.manualBalance !== undefined && ov.manualBalance !== null
+    });
+  }
+  return { rows, totalInterest: totInt, totalPenalties: totPen };
+}
+
+function recalculate() {
+  saveToStorage();
+  const base = buildSchedule(false), plan = buildSchedule(true);
+  const paidRows = plan.rows.filter(r => r.paid), lastPaid = paidRows[paidRows.length - 1];
+  const curBal = lastPaid ? lastPaid.balance : state.amount;
+  const totOver = plan.totalInterest + plan.totalPenalties, netBen = base.totalInterest - totOver;
+
+  document.getElementById("d-balance").textContent = fmt(curBal);
+  document.getElementById("d-paid-count").textContent = `Оплачено: ${paidRows.length} мес.`;
+  document.getElementById("d-rem-months").textContent = `${plan.rows.length - paidRows.length} мес.`;
+  document.getElementById("d-saved-months").textContent = `База: ${base.rows.length} мес. (сдвиг: ${base.rows.length - plan.rows.length} мес.)`;
+  document.getElementById("d-interest").textContent = fmt(totOver);
+  document.getElementById("d-base-interest").textContent = plan.totalPenalties > 0 ? `В т.ч. штрафы: ${fmt(plan.totalPenalties)}` : `Без досрочек: ${fmt(base.totalInterest)}`;
+  const benEl = document.getElementById("d-saved-money");
+  benEl.textContent = (netBen >= 0 ? "+" : "") + fmt(netBen);
+  benEl.style.color = netBen >= 0 ? "var(--success)" : "#dc2626";
+  renderList(plan.rows);
+}
+
+function togglePenalty(m) {
+  if (!state.overrides[m]) state.overrides[m] = {};
+  state.overrides[m].showPenalty = !state.overrides[m].showPenalty;
+  recalculate();
+}
+
+function renderList(rows) {
+  const box = document.getElementById("month-list");
+  box.innerHTML = "";
+  rows.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "m-card" + (r.paid ? " paid" : "") + (r.extra > 0 ? " has-extra" : "") + (r.penalty > 0 ? " has-penalty" : "");
+    div.innerHTML =
+      '<div class="m-top">' +
+        '<div class="m-title">' +
+          '<input type="checkbox" ' + (r.paid ? "checked" : "") + ' onchange="setOverride(' + r.m + ',\'paid\',this.checked)" />' +
+          '<span>#' + r.m + ' · ' + r.dateStr + '</span>' +
+          (r.synced ? '<span class="sync-badge">Сверено</span>' : '') +
+          (r.penalty > 0 ? '<span class="penalty-badge">Штраф ' + fmt(r.penalty) + '</span>' : '') +
+        '</div>' +
+        '<div class="m-pay">' + fmt(r.payment + r.extra + r.penalty) + '</div>' +
+      '</div>' +
+      '<div class="m-details">' +
+        '<span>Тело: <b>' + fmt(r.principal + r.extra) + '</b></span>' +
+        '<span>Проценты: <b>' + fmt(r.interest) + '</b></span>' +
+        '<span>Остаток: <b>' + fmt(r.balance) + '</b></span>' +
+      '</div>' +
+      (r.showPenalty ?
+        '<div class="penalty-box">' +
+          '<div><label>Штраф банка (₽)</label><input type="text" inputmode="numeric" value="' + fmtNum(r.penalty) + '" oninput="fmtInput(this)" onchange="setOverride(' + r.m + ',\'penalty\',this.value)" /></div>' +
+          '<div><label>Внесено по факту (₽)</label><input type="text" inputmode="numeric" value="' + fmtNum(r.factPaid) + '" oninput="fmtInput(this)" onchange="setOverride(' + r.m + ',\'factPaid\',this.value)" /></div>' +
+        '</div>' : '') +
+      '<div class="m-controls">' +
+        '<input type="text" inputmode="numeric" placeholder="Досрочно (₽)" value="' + fmtNum(r.extra) + '" oninput="fmtInput(this)" onchange="setOverride(' + r.m + ',\'extra\',this.value)" />' +
+        '<select onchange="setOverride(' + r.m + ',\'mode\',this.value)">' +
+          '<option value="term" ' + (r.mode === "term" ? "selected" : "") + '>В срок</option>' +
+          '<option value="payment" ' + (r.mode === "payment" ? "selected" : "") + '>В платеж</option>' +
+        '</select>' +
+        '<button onclick="togglePenalty(' + r.m + ')">⚠️</button>' +
+        '<button onclick="syncWithBank(' + r.m + ',' + Math.round(r.balance) + ')">⚖️</button>' +
+      '</div>';
+    box.appendChild(div);
+  });
+}
+
+function setOverride(m, k, v) {
+  if (!state.overrides[m]) state.overrides[m] = {};
+  state.overrides[m][k] = v;
+  recalculate();
+}
+
+let activeSyncMonth = null;
+function syncWithBank(m, cur) {
+  activeSyncMonth = m;
+  document.getElementById("sync-title").textContent = "⚖️ Сверка · Месяц #" + m;
+  document.getElementById("sync-input").value = fmtNum(cur);
+  document.getElementById("sync-modal").style.display = "block";
+}
+function closeSyncModal() { document.getElementById("sync-modal").style.display = "none"; }
+function applySyncModal() {
+  if (!activeSyncMonth) return;
+  const raw = document.getElementById("sync-input").value.trim();
+  if (!state.overrides[activeSyncMonth]) state.overrides[activeSyncMonth] = {};
+  state.overrides[activeSyncMonth].manualBalance = raw === "" ? null : parseMoney(raw);
+  closeSyncModal();
+  recalculate();
+}
+function clearSyncModal() {
+  if (!activeSyncMonth) return;
+  if (!state.overrides[activeSyncMonth]) state.overrides[activeSyncMonth] = {};
+  state.overrides[activeSyncMonth].manualBalance = null;
+  closeSyncModal();
+  recalculate();
+}
+
+function exportUserFile() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  a.download = "my_credit_plan.json";
+  a.click();
+}
+
+function importUserFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = (ev) => {
+    try {
+      state = JSON.parse(ev.target.result);
+      if (!state.activeRule) state.activeRule = { ...(bankRules[state.bankRuleId] || bankRules.sber) };
+      applyStateToInputs();
+      recalculate();
+    } catch { alert("Ошибка файла."); }
+  };
+  r.readAsText(f);
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+loadFromStorage();
+applyStateToInputs();
+recalculate();
+</script>
+</body>
+</html>
