@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Кредитный Стратег</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="КредитСтратег" />
   <meta name="theme-color" content="#2563eb" />
   <style>
     :root { --bg:#f4f6f9; --card:#fff; --text:#1e293b; --muted:#64748b; --primary:#2563eb; --primary-light:#eff6ff; --success:#16a34a; --success-light:#f0fdf4; --border:#e2e8f0; --radius:12px; }
@@ -115,6 +119,9 @@
           <button class="btn outline" onclick="toggleHelp(true)">📖 Справка</button>
           <button class="btn outline" onclick="resetAllData()">🗑️ Сброс</button>
           <input type="file" id="file-user" accept=".json" style="display:none" onchange="importUserFile(event)" />
+        <div class="hint" style="margin-top:8px;">
+          💡 <b>Для iPhone / iPad (iOS):</b> система Apple автоматически очищает память веб-приложений, если не открывать их более 7 дней. Обязательно сохраняйте резервную копию плана кнопкой <b>«💾 Сохранить (.json)»</b> в стандартное приложение <b>«Файлы»</b> (или в iCloud / Telegram).
+        </div>
         </div>
       </div>
     </div>
@@ -163,6 +170,7 @@
           <li><b>Банк / Типовой алгоритм:</b> быстрый выбор правил расчета (Сбербанк, ВТБ, Т-Банк, Альфа-Банк или упрощенный калькулятор).</li>
           <li><b>🎛️ Точная настройка алгоритма:</b> раскрывает ручной выбор базы дней (365/366 или 30/360), округления платежа (до рубля вверх или с копейками) и даты списания досрочки (в дату платежа или в день внесения).</li>
           <li><b>💾 Сохранить (.json) / 📂 Загрузить:</b> экспорт и импорт резервной копии вашего графика. Все текущие правки также сохраняются в память устройства автоматически.</li>
+          <li><b>⚠️ Важно для владельцев iPhone / iPad:</b> iOS удаляет данные автосохранения, если не заходить в приложение дольше 7 дней. Нажимайте <b>«💾 Сохранить (.json)»</b> и сохраняйте файл в приложение <b>«Файлы»</b> (на iPhone или в iCloud Drive), чтобы в любой момент восстановить график через <b>«📂 Загрузить»</b>.</li>
           <li><b>🗑️ Сброс:</b> очищает память приложения и возвращает стартовые настройки.</li>
         </ul>
       </div>
