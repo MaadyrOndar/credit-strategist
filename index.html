@@ -57,9 +57,13 @@
     .modal-bg { display:none; position:fixed; inset:0; z-index:200; background:rgba(15,23,42,0.6); padding:14px; overflow-y:auto; }
     .modal-card { background:#fff; max-width:680px; margin:20px auto; border-radius:14px; padding:18px; }
     .modal-head { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; }
-    .help-sec { margin-bottom:14px; font-size:13px; line-height:1.5; }
-    .help-sec h4 { color:var(--primary); margin-bottom:4px; }
-    .help-sec ul { padding-left:18px; }
+    .help-sec { margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.6; }
+    .help-sec:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .help-sec h4 { color: var(--primary); margin-bottom: 10px; font-size: 15px; }
+    .help-sec p { margin-bottom: 10px; }
+    .help-sec ul { padding-left: 18px; }
+    .help-sec li { margin-bottom: 10px; }
+    .help-sec li:last-child { margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -81,7 +85,7 @@
           <div class="field"><label>Срок (месяцев)</label><input type="number" id="inp-months" type="number" value="" placeholder="Например: 24" onchange="updateBaseParams()" /></div>
           <div class="field"><label>Дата первого платежа</label><input type="date" id="inp-start" value="2026-01-15" onchange="updateBaseParams()" /></div>
           <div class="field" style="grid-column: 1 / -1;">
-            <label>Банк / Типовой алгоритм (быстрый выбор)</label>
+            <label>Банк / Типовой алгоритм (Аннуитетный график)</label>
             <select id="inp-bank-rule" onchange="onPresetChange()">
               <option value="sber">Сбербанк (типовой)</option>
               <option value="vtb">ВТБ (типовой)</option>
@@ -96,7 +100,7 @@
               <div id="finetune-body" style="display:none; margin-top:10px;">
                 <div class="field" style="margin-bottom:10px;">
                   <label>1. База начисления процентов</label>
-                  <select id="cfg-mode" onchange="onFineTuneChange()"><option value="ACT_365">Фактические дни (365/366)</option><option value="30_360">Упрощенная 1/12 (30/360)</option></select>
+                  <select id="cfg-mode" onchange="onFineTuneChange()"><option value="ACT_365">Аннуитет · Фактические дни в году (ACT_365)</option><option value="30_360">Аннуитет · Упрощенная база 1/12 (30/360)</option></select>
                   <div class="hint">База ACT_365 применяется в большинстве графиков банков РФ.</div>
                 </div>
                 <div class="field" style="margin-bottom:10px;">
@@ -117,6 +121,7 @@
           <button class="btn" onclick="exportUserFile()">💾 Сохранить (.json)</button>
           <button class="btn secondary" onclick="document.getElementById('file-user').click()">📂 Загрузить</button>
           <button class="btn outline" onclick="toggleHelp(true)">📖 Справка</button>
+          <button class="btn outline" onclick="toggleGlossary(true)">📚 Словарь</button>
           <button class="btn outline" onclick="resetAllData()">🗑️ Сброс</button>
           <input type="file" id="file-user" accept=".json" style="display:none" onchange="importUserFile(event)" />
         <div class="hint" style="margin-top:8px;">
@@ -142,6 +147,37 @@
       <div class="btn-row">
         <button class="btn" onclick="applySyncModal()">Применить</button>
         <button class="btn outline" onclick="clearSyncModal()">Сбросить сверку</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="glossary-modal" onclick="if(event.target===this) toggleGlossary(false)">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📚 Словарь банковских терминов и кодировок</h3>
+        <button class="btn outline" style="flex:0; padding:6px 12px;" onclick="toggleGlossary(false)">✕</button>
+      </div>
+      <div class="help-sec">
+        <h4>Базовые понятия кредита</h4>
+        <ul>
+          <li><b>Аннуитетный платёж (Аннуитет):</b> схема погашения, при которой вы платите банку <i>одинаковую фиксированную сумму</i> каждый месяц. В начале срока большая часть уходит на проценты, а к концу — на основной долг.</li>
+          <li><b>Тело долга (Основной долг):</b> чистая сумма денег, которую вы взяли у банка (без учёта процентов). Досрочные платежи уменьшают именно тело долга.</li>
+          <li><b>Проценты (Переплата):</b> плата банку за пользование деньгами, которая начисляется ежедневно на текущий остаток тела долга.</li>
+          <li><b>Досрочно «В срок»:</b> обязательный платёж не меняется, но сокращается общее количество месяцев кредита (даёт максимальную экономию на процентах).</li>
+          <li><b>Досрочно «В платеж»:</b> срок кредита остаётся прежним, но уменьшается сумма обязательного ежемесячного платежа (снижает нагрузку на бюджет).</li>
+        </ul>
+      </div>
+      <div class="help-sec">
+        <h4>Технические кодировки алгоритмов (в настройках)</h4>
+        <ul>
+          <li><b>ACT_365 (Actual / 365–366):</b> официальный стандарт банков РФ — проценты считаются за фактическое число календарных дней в месяце (28–31) и в году (365 или 366 в високосный).</li>
+          <li><b>30/360:</b> упрощённая формула (ставка делится ровно на 12 месяцев), применяется в простых онлайн-калькуляторах.</li>
+          <li><b>ceil (округление вверх):</b> округление ежемесячного платежа до целого рубля в большую сторону без копеек (характерно для Сбербанка).</li>
+          <li><b>exact (точный расчёт):</b> расчёт платежа с точностью до копеек (применяется в ВТБ, Т-Банке и др.).</li>
+          <li><b>round (математическое округление):</b> округление до ближайшего целого рубля по стандартным правилам математики.</li>
+          <li><b>immediate (в день внесения):</b> досрочный платёж уменьшает тело долга сразу в день подачи заявки, и проценты со следующего дня начисляются на меньшую сумму.</li>
+          <li><b>on_payment_date (в дату платежа):</b> досрочная сумма списывается только в ближайшую плановую дату списания по графику.</li>
+        </ul>
       </div>
     </div>
   </div>
@@ -181,6 +217,7 @@
       <div class="help-sec">
         <h4>2. Блок «⚙️ Условия кредита и файлы данных»</h4>
         <ul>
+          <li><b>📚 Словарь терминов:</b> открывает справочник понятий (<i>Аннуитет, Тело долга</i>) и технических кодировок банков (<i>ACT_365, ceil, exact, immediate</i>), используемых в настройках.</li>
           <li><b>Основные поля:</b> сумма кредита, годовая ставка (%), срок в месяцах и дата первого платежа по графику.</li>
           <li><b>Банк / Типовой алгоритм:</b> быстрый выбор правил расчета (Сбербанк, ВТБ, Т-Банк, Альфа-Банк или упрощенный калькулятор).</li>
           <li><b>🎛️ Точная настройка алгоритма:</b> раскрывает ручной выбор базы дней (365/366 или 30/360), округления платежа (до рубля вверх или с копейками) и даты списания досрочки (в дату платежа или в день внесения).</li>
@@ -281,6 +318,7 @@ function applyStateToInputs() {
   syncRuleUI();
 }
 
+function toggleGlossary(s) { document.getElementById("glossary-modal").style.display = s ? "block" : "none"; }
 function toggleHelp(s) { document.getElementById("help-modal").style.display = s ? "block" : "none"; }
 function toggleSettings() {
   const b = document.getElementById("settings-body"), h = b.style.display === "none";
